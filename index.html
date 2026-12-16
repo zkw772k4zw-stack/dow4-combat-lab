@@ -5,7 +5,7 @@
 
 </style></head>
 <body><main>
-<header><small>COMBAT LAB / v0.4</small><h1>Dawn of War IV</h1><p>Space Marines · Skirmish · Patch 1 · build 27288060</p></header>
+<header><small>COMBAT LAB / v0.4.1</small><h1>Dawn of War IV</h1><p>Space Marines · Skirmish · Patch 1 · build 27288060</p></header>
 <nav id="tabs" aria-label="Views"></nav>
 <section id="settings"><h2>Battle settings</h2><div class="controls">
 <label>Calculation<select id="mode"><option value="improved">Overkill simulation</option><option value="baseline">DPS baseline</option></select></label>
@@ -3002,9 +3002,9 @@ function target(id,rank=0,tech=[]){
  const g=generic.find(x=>x.id===id);if(g)return {...g,modelHP:g.hp/g.models,health:g.hp,save:0,meleeTaken:0,meleeSpecialist:false,aoc:0};
  return stats({...config(id),rank},tech);
 }
-function profile(u,t,settings){
+function weaponBreakdown(u,t,settings){
  const distance=Number(settings.distance),mode=settings.engagement||'ranged',size=['Small','Regular','Big'].indexOf(t.size);
- return u.w.filter(w=>w.mode===mode&&distance<=w.range&&distance>=(w.min||0)).map(w=>{
+ return u.w.map(w=>{
   const ap=w.conditional&&['Vehicle','Monster','Structure'].includes(t.type)?6:w.ap;
   const hit=w.conditional&&['Vehicle','Monster','Structure'].includes(t.type)?141:w.hit;
   const armour=Math.max(.1,1-.08*Math.max(0,t.armour-ap));
@@ -3013,8 +3013,15 @@ function profile(u,t,settings){
   const factor=hit?(1-save)*Math.max(.1,melee*armour):Math.max(.1,melee*Math.min(armour,1-save));
   const taken=mode==='melee'?1+(t.meleeTaken||0):1;
   const multiplier=factor*(w.mult[t.type]??1)*u.damage*(mode==='melee'?u.meleeDamage:1)*taken*(1+(t.concealed?t.concealment||0:0));
-  return {...w,hit,multiplier,prob:w.acc[Math.max(0,size)]??1,rate:w.dps,areaCount:w.area?Math.max(1,Math.min(t.models,Number(settings.area)||1)):1};
- }).filter(w=>w.rate>0&&w.multiplier>0);
+  const resolved={...w,ap,hit,multiplier,prob:w.acc[Math.max(0,size)]??1,rate:w.dps,areaCount:w.area?Math.max(1,Math.min(t.models,Number(settings.area)||1)):1};
+  const status=w.mode!==mode?(w.mode==='melee'?'Melee only':'Ranged only')
+    :distance<(w.min||0)?'Too close':distance>w.range?'Out of range'
+    :!(resolved.rate>0&&resolved.multiplier>0&&resolved.prob>0)?'No damage':'Active';
+  return {...resolved,status,baselineDps:status==='Active'?resolved.rate*resolved.n*resolved.multiplier*resolved.prob*resolved.areaCount:0};
+ });
+}
+function profile(u,t,settings){
+ return weaponBreakdown(u,t,settings).filter(w=>w.status==='Active'||(w.status==='No damage'&&w.rate>0&&w.multiplier>0&&w.prob===0));
 }
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 function estimate(u,t,s={}){
@@ -3049,7 +3056,7 @@ function estimate(u,t,s={}){
  }
  const ttk=times/trials;return {ttk,dps:total/ttk,loss:100*waste/(total*trials+waste),nominal};
 }
-return {config,resolve,stats,target,generic,estimate,profile,applicable,byId,data};
+return {config,resolve,stats,target,generic,estimate,profile,weaponBreakdown,applicable,byId,data};
 });
 
 </script><script>
@@ -3127,12 +3134,26 @@ function matrix(){
  }).join('')}</tr>`).join('')}</tbody></table></div></section>`;
 }
 function targetControl(){return `<label>Target<select id="selectedTarget">${targetOptions(state.target)}</select></label>`;}
+function breakdownView(list,id){
+ const s=settings(),t=Combat.target(id,+$('targetRank').value,state.def);
+ t.concealed=$('concealed').checked;
+ return `<section><h2>Weapon breakdown</h2>
+ <p>${esc(targetName(id))} · Distance ${s.distance} · ${s.engagement==='melee'?'Melee':'Ranged'}. Baseline DPS accounts for weapon count, hit chance, armour and applicable modifiers. It does not allocate overkill or time to kill to individual weapons.</p>
+ ${list.map((c,i)=>{
+  const weapons=Combat.weaponBreakdown(Combat.stats(c,state.att),t,s),total=weapons.reduce((sum,w)=>sum+w.baselineDps,0);
+  return `<h3>${i+1}. ${esc(labelConfig(c))}</h3>
+  <div class="scroll"><table aria-label="Weapon breakdown for configuration ${i+1}">
+  <thead><tr><th scope="col">Weapon</th><th scope="col">Qty</th><th scope="col">Mode</th><th scope="col">Range</th><th scope="col">AP</th><th scope="col">Hit chance</th><th scope="col">Status</th><th scope="col">Baseline DPS</th></tr></thead><tbody>
+  ${weapons.map(w=>`<tr><th scope="row">${esc(w.name)}</th><td>${w.n}</td><td>${w.mode==='melee'?'Melee':'Ranged'}</td><td>${w.min||0}–${w.range}</td><td>${esc(w.ap)}</td><td>${Number.isFinite(w.prob)?Math.round(100*w.prob)+'%':'—'}</td><td>${w.status}</td><td>${fmt(w.baselineDps)}</td></tr>`).join('')}
+  </tbody><tfoot><tr><th scope="row" colspan="7">Total baseline DPS</th><td>${fmt(total)}</td></tr></tfoot></table></div>`;
+ }).join('')}</section>`;
+}
 function compareView(gear){
  let list=gear?state.gear:state.compare,key=gear?'gear':'compare';
  return `${gear?`<section><label>Wargear family<select id="family">${unitOptions(state.family)}</select></label></section>`:''}
  <div class="cards">${list.map((c,i)=>editor(c,i,key,{fixed:gear})).join('')}</div>
  <button data-add="${key}">Add configuration</button>
- <section><h2>${gear?'Wargear comparison':'Unit comparison'}</h2>${targetControl()}${ranking(list,state.target)}</section>`;
+ <section><h2>${gear?'Wargear comparison':'Unit comparison'}</h2>${targetControl()}${ranking(list,state.target)}</section>${gear?breakdownView(list,state.target):''}`;
 }
 function database(){
  return `<section><h2>Space Marines database</h2><p>${DATA.units.length} fieldable entries, including both Gladiator patterns. Expand a unit to inspect its default weapons and equipment options.</p></section>
@@ -3178,7 +3199,7 @@ document.addEventListener('change',e=>{
  else if(d.field==='slot')c.slots[+d.slot]=+el.value;else if(d.field==='rank')c.rank=+el.value;}
  else if(el.id==='editUnit')state.edit=el.value;
  else if(el.id==='selectedTarget')state.target=el.value;
- else if(el.id==='family'){state.family=el.value;state.gear=[Combat.config(state.family),Combat.config(state.family)];}
+ else if(el.id==='family'){state.family=el.value;const base=Combat.config(state.family),alt=Combat.config(state.family);const i=Combat.byId(state.family).slots.findIndex(s=>s.options.some(o=>o.op!=='none'&&o.op!=='utility'));if(i>=0)alt.slots[i]=Combat.byId(state.family).slots[i].options.findIndex(o=>o.op!=='none'&&o.op!=='utility');state.gear=[base,alt];}
  else if(el.id==='engagement'){$('distance').value=el.value==='melee'?5:30;}
  else if(!['mode','distance','metric','trials','area','spill','concealed','targetRank'].includes(el.id))return;
  cache.clear();render();
