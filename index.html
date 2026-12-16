@@ -1,11 +1,3189 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dawn of War IV | Combat Lab</title><style>
-:root{color-scheme:dark;--bg:#10151d;--panel:#1a222e;--line:#354151;--accent:#8cc9e5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#e5eaf0;font:15px system-ui}main{max-width:1250px;margin:auto;padding:24px}h1{font-size:30px;margin:8px 0}h2{font-size:20px}p,small{color:#aab8c8;line-height:1.5}header{border-bottom:1px solid var(--line);margin-bottom:20px}nav,.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}button,select,input{font:inherit}button,select{background:#263342;color:inherit;border:1px solid #46566a;border-radius:6px;padding:9px}button.active{background:#32617b}label{display:grid;gap:5px;font-size:13px;color:#b9c9d8}section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin:16px 0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:#aab8c8;font-size:12px}th button{padding:4px;font-size:12px}strong{color:var(--accent)}.bar{height:8px;background:#344253;border-radius:5px;margin-top:5px}.bar i{display:block;height:100%;background:#76b6ce;border-radius:5px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.cards section{margin:0}.warn{color:#e4c48a}details{margin-top:15px}a{color:var(--accent)}@media(max-width:600px){main{padding:12px}section{padding:12px}h1{font-size:24px}}
-</style><main><header><small>COMBAT LAB / PROTOTYPE 0.2</small><h1>Dawn of War IV — Combat Analysis</h1><p>Comparative estimates · small sample database · patch 1 values carried forward from project notes, not independently revalidated.</p></header><nav id="nav"></nav><section><div class="controls"><label>Calculation<select id="mode"><option value="improved">Improved — overkill</option><option value="baseline">Wiki-style baseline</option></select></label><label>Distance <span id="distlabel">30</span><input id="distance" type="range" min="0" max="80" value="30"></label><label>Metric<select id="metric"><option value="ttk">Time to kill (s)</option><option value="dps">Effective DPS</option><option value="loss">Overkill loss (%)</option></select></label><label>Target<select id="target"></select></label><label>Trials<select id="trials"><option>300</option><option>1000</option></select></label></div><details><summary>Optional modifiers and assumptions</summary><div class="controls"><label><span><input type="checkbox" id="vet"> Veterancy (illustrative Intercessor only)</span><select id="rank"></select></label><label><span><input type="checkbox" id="research"> Research (+2 armour on Intercessor target)</span></label><label>Area damage (estimated models hit)<select id="area"><option value="1">1 — disabled / dispersed</option><option value="2">2 — standard estimate</option><option value="3">3 — concentrated estimate</option></select></label><label><span><input type="checkbox" id="targetvet"> Target veterancy (Intercessors)</span></label><label><span><input type="checkbox" id="spill"> Allow excess damage transfer</span></label></div><p>8% armour mitigation per unpenetrated point; 10% floor. Continuous weapons have no overkill. Discrete hits are evenly spaced, first hit after one interval; immediate retargeting. Estimated continuous area damage is optional. No discrete blast, cover, movement, saves or attrition yet.</p></details></section><div id="content"></div><section><h2>Data and limitations</h2><p>Weapon and squad values are carried from the preceding project discussion, with inferred Intercessor wargear interactions. Generic targets are hypothetical, not real game units. Missing Gladiator costs are not estimated. Research and veterancy modifiers are illustrative and not validated against current patch. Grenade launcher is included in all 18 legal Intercessor configurations and their costs, but its damage is excluded because its conditional blast profile is incomplete. Flamer area damage uses an optional pooled approximation capped by surviving models; it does not track parallel wounds. Baseline ignores area damage.</p><p>Reference: <a href="https://dawnofwar4.wikitactics.com/factions/space-marines/">WikiTactics Space Marines</a>. This file runs locally without internet; it is not hosted online.</p></section></main><script type="application/json" id="dataset">{"version": "0.2", "patch": "Patch 1 (carried forward; not revalidated)", "units": [{"name": "Gladiator Reaper", "group": "Gladiator", "w": [{"name": "Gatling Cannon", "dps": 105, "ap": 6, "range": 55, "n": 1, "hit": 0, "acc": [1, 1, 1], "vehicle": 0.6}, {"name": "Tempest Bolter", "dps": 11.665, "ap": 5, "range": 55, "n": 2, "hit": 0, "acc": [1, 1, 1], "vehicle": 1}]}, {"name": "Gladiator Valiant", "group": "Gladiator", "w": [{"name": "Las Talon", "dps": 169.7, "ap": 9, "range": 70, "n": 1, "hit": 175, "acc": [0.6, 0.77, 0.95], "vehicle": 1}, {"name": "Multi-melta", "dps": 29.625, "ap": 10, "range": 30, "n": 2, "hit": 64.8, "acc": [1, 1, 1], "vehicle": 1}]}], "targets": [{"name": "Light infantry (generic)", "hp": 100, "n": 10, "a": 2, "s": 0}, {"name": "Standard infantry (generic)", "hp": 200, "n": 5, "a": 4, "s": 1}, {"name": "Heavy infantry (generic)", "hp": 350, "n": 5, "a": 7, "s": 1}, {"name": "Light vehicle (generic)", "hp": 1500, "n": 1, "a": 6, "s": 2, "v": true}, {"name": "Heavy vehicle (generic)", "hp": 3000, "n": 1, "a": 9, "s": 2, "v": true}, {"name": "Intercessor squad", "hp": 280, "n": 5, "a": 4, "s": 1, "inter": true}], "rifles": [["Bolt Rifle", 720, 3, 50, 0], ["Stalker Bolt Rifle", 660, 5, 65, 90], ["Auto Bolt Rifle", 830, 2, 40, 80]], "intercessor": {"cost": 400, "pop": 5, "models": 5, "leaderOptions": [{"name": "Standard", "cost": 0, "power": 0}, {"name": "Flamer", "cost": 30, "power": 5}, {"name": "Plasma", "cost": 30, "power": 8}], "grenade": {"cost": 30, "power": 5, "damage": null}, "veterancy": {"healthPerRank": 0.1, "damagePerRank": 0.05, "status": "provisional"}, "research": {"armour": 2, "status": "provisional"}}}</script><script>
-const $=id=>document.getElementById(id);const W=(name,dps,ap,range,n=1,hit=0,acc=[1,1,1],vehicle=1)=>({name,dps,ap,range,n,hit,acc,vehicle});
-const db=JSON.parse(document.getElementById('dataset').textContent);const {targets,rifles}=db;const units=db.units.slice();
-function resolve(r,l,g){let w=[W(r[0],r[1]/60,r[2],r[3],l.name==='Standard'?5:4)];if(l.name==='Flamer')w.push({...W('Hand Flamer',350/60,3,20),area:true});if(l.name==='Plasma')w.push(W('Plasma Pistol',17/1.53,5,50,1,17));return {name:`Intercessors · ${r[0]} · ${l.name}${g?' · Grenade launcher':''}`,group:'Intercessors',w,cost:400+r[4]+l.cost+(g?30:0),power:l.power+(g?5:0),pop:5,grenade:g};}
-for(let r of rifles)for(let l of db.intercessor.leaderOptions)for(let g of [false,true])units.push(resolve(r,l,g));
-let tab='Matrix',sort=0,chosen=new Set([0,1,2]),group='Gladiator',rifle=0,leader=0,grenade=false;const tabs=['Matrix','Target ranking','Unit comparison','Wargear','Database'];$('target').innerHTML=targets.map((t,i)=>`<option value="${i}">${t.name}</option>`).join('');$('rank').innerHTML=Array.from({length:10},(_,i)=>`<option>${i+1}</option>`).join('');
-function estimate(u,t){let hp=t.hp*($('targetvet').checked&&t.inter?1+.1*+$('rank').value:1),a=t.a+($('research').checked&&t.inter?2:0),total=hp*t.n,bonus=$('vet').checked&&u.group==='Intercessors'?1+.05*+$('rank').value:1;let active=u.w.filter(w=>w.range>=+$('distance').value).map(w=>({...w,m:Math.max(.1,1-.08*Math.max(0,a-w.ap))*(t.v?w.vehicle:1)*bonus,p:w.acc[t.s]}));let base=active.reduce((s,w)=>s+w.dps*w.n*w.m*w.p,0);if(!base)return {ttk:Infinity,dps:0,loss:0,base:0};if($('mode').value==='baseline')return{ttk:total/base,dps:base,loss:0,base};let rate=n=>active.filter(w=>!w.hit).reduce((s,w)=>s+w.dps*w.n*w.m*w.p*(w.area?Math.min(n,+$('area').value):1),0),d=active.filter(w=>w.hit).flatMap(w=>Array.from({length:w.n},()=>w));if(!d.length){let time=0;for(let n=t.n;n>0;n--)time+=hp/rate(n);return{ttk:time,dps:total/time,loss:0,base};}let seed=42,rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},sum=0,waste=0,trials=+$('trials').value;for(let k=0;k<trials;k++){let n=t.n,h=hp,time=0,ev=d.map(w=>w.hit/w.dps);while(n){let c=rate(n);let next=Math.min(...ev),death=c?time+h/c:Infinity;if(death<=next){time=death;n--;h=hp;continue}h-=c*(next-time);time=next;for(let i=0;i<d.length&&n;i++){if(ev[i]!==next)continue;let w=d[i];ev[i]+=w.hit/w.dps;if(rand()>=w.p)continue;let damage=w.hit*w.m;h-=damage;if(h<=0){n--;if($('spill').checked){while(n&&h<=-hp){h+=hp;n--}if(n)h+=hp;else waste+=Math.max(0,-h)}else{waste+=-h;h=hp}}}}sum+=time}return{ttk:sum/trials,dps:total/(sum/trials),loss:100*waste/(total*trials+waste),base}}
-const fmt=v=>Number.isFinite(v)?v.toFixed(2):'—';function render(){ $('distlabel').textContent=$('distance').value;$('nav').innerHTML=tabs.map(t=>`<button class="${t===tab?'active':''}" onclick="tab='${t}';render()">${t}</button>`).join('');let metric=$('metric').value,t=targets[+$('target').value],rows=units.map((u,i)=>({u,i,results:targets.map(t=>estimate(u,t))}));let cell=(r,max)=>`<td style="background:rgba(78,160,140,${Number.isFinite(r[metric])&&max?Math.min(.45,.45*(metric==='ttk'?max/r[metric]:metric==='loss'?1-r[metric]/max:r[metric]/max)):0})">${fmt(r[metric])}</td>`;let html='';if(tab==='Matrix'){let best=targets.map((_,j)=>{let v=rows.map(r=>r.results[j][metric]).filter(Number.isFinite);return metric==='ttk'?Math.min(...v):Math.max(...v)});rows.sort((a,b)=>(metric==='ttk'||metric==='loss')?a.results[sort][metric]-b.results[sort][metric]:b.results[sort][metric]-a.results[sort][metric]);html=`<section><h2>Offensive effectiveness matrix</h2><p>Click a target heading to rank. Green intensity indicates larger values (or shorter kill times); overkill is ranked lowest first.</p><div class="scroll"><table><tr><th>Configuration</th>${targets.map((t,i)=>`<th><button onclick="sort=${i};render()">${t.name}</button></th>`).join('')}</tr>${rows.map(r=>`<tr><td>${r.u.name}</td>${r.results.map((x,j)=>cell(x,best[j])).join('')}</tr>`).join('')}</table></div></section>`}else if(tab==='Target ranking'){let j=+$('target').value;rows.sort((a,b)=>(metric==='ttk'||metric==='loss')?a.results[j][metric]-b.results[j][metric]:b.results[j][metric]-a.results[j][metric]);html=`<section><h2>Ranking against ${t.name}</h2><div class="scroll"><table><tr><th>Configuration</th><th>TTK (s)</th><th>Effective DPS</th><th>Overkill %</th><th>DPS / 100 R</th><th>DPS / 10 P</th><th>DPS / pop</th></tr>${rows.map(({u,results})=>{let r=results[j];return `<tr><td>${u.name}</td><td>${fmt(r.ttk)}</td><td>${fmt(r.dps)}</td><td>${fmt(r.loss)}</td><td>${u.cost?fmt(r.dps*100/u.cost):'—'}</td><td>${u.power?fmt(r.dps*10/u.power):'—'}</td><td>${u.pop?fmt(r.dps/u.pop):'—'}</td></tr>`}).join('')}</table></div></section>`}else if(tab==='Unit comparison'||tab==='Wargear'){if(tab==='Unit comparison')html=`<section><h2>Select configurations</h2>${units.map((u,i)=>`<label style="display:block;padding:5px"><input type="checkbox" ${chosen.has(i)?'checked':''} onchange="this.checked?chosen.add(${i}):chosen.delete(${i});render()"> ${u.name}</label>`).join('')}</section>`;else html=`<section><h2>Wargear family</h2><select onchange="group=this.value;render()"><option ${group==='Gladiator'?'selected':''}>Gladiator</option><option ${group==='Intercessors'?'selected':''}>Intercessors</option></select><p>Rifle and leader choices are exclusive within their own slots. Grenade launcher is independent.</p>${group==='Intercessors'?`<div class="controls"><label>Rifle<select onchange="rifle=+this.value;render()">${rifles.map((r,i)=>`<option value="${i}" ${rifle===i?'selected':''}>${r[0]}</option>`).join('')}</select></label><label>Leader<select onchange="leader=+this.value;render()">${['Standard','Flamer','Plasma'].map((l,i)=>`<option value="${i}" ${leader===i?'selected':''}>${l}</option>`).join('')}</select></label><label><span><input type="checkbox" ${grenade?'checked':''} onchange="grenade=this.checked;render()"> Grenade launcher (+30 R, +5 P; damage excluded)</span></label></div><p>Selected: ${units[2+rifle*6+leader*2+(grenade?1:0)].name} · ${units[2+rifle*6+leader*2+(grenade?1:0)].cost} R / ${units[2+rifle*6+leader*2+(grenade?1:0)].power} P</p>`:''}</section>`;let selected=rows.filter(r=>tab==='Wargear'?r.u.group===group&&(group!=='Intercessors'||!!r.u.grenade===grenade):chosen.has(r.i));html+=`<div class="cards">${selected.map(({u,results})=>{let r=results[+$('target').value];return `<section><h2>${u.name}</h2><p>Against ${t.name}</p><strong style="font-size:28px">${fmt(r.ttk)} s</strong><p>${fmt(r.dps)} effective DPS · ${fmt(r.base)} adjusted DPS · ${fmt(r.loss)}% overkill</p><p>Cost: ${u.cost??'Unknown'} R · ${u.power??'Unknown'} P</p>${u.w.map(w=>`<p>${w.n}× ${w.name} · AP ${w.ap} · range ${w.range}</p>`).join('')}<hr>${targets.map((t,j)=>`<p>${t.name}: <strong>${fmt(results[j][metric])}</strong></p>`).join('')}</section>`}).join('')}</div>`}else html=`<section><h2>Sample weapon database</h2><div class="scroll"><table><tr><th>Configuration / weapon</th><th>Qty</th><th>DPS each</th><th>AP</th><th>Range</th><th>Hit damage</th></tr>${units.map(u=>u.w.map(w=>`<tr><td>${u.name} / ${w.name}</td><td>${w.n}</td><td>${fmt(w.dps)}</td><td>${w.ap}</td><td>${w.range}</td><td>${w.hit||'Continuous'}</td></tr>`).join('')).join('')}</table></div></section>`;$('content').innerHTML=html}
-for(let id of ['mode','distance','metric','target','trials','vet','rank','research','spill','area','targetvet'])$(id).addEventListener('input',render);render();</script></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dawn of War IV | Combat Lab</title><style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#1a222e;--line:#354151;--accent:#8cc9e5;--muted:#aab8c8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#e5eaf0;font:15px system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:24px}header{border-bottom:1px solid var(--line);margin-bottom:18px}h1{font-size:34px;margin:6px 0}h2{font-size:21px;margin:0 0 12px}h3{font-size:16px;margin:8px 0}p,small,footer{color:var(--muted);line-height:1.5}a,strong{color:var(--accent)}nav,.controls,.checks{display:flex;flex-wrap:wrap;gap:12px;align-items:end}nav{margin:16px 0}button,select,input{font:inherit}button,select{background:#263342;color:inherit;border:1px solid #46566a;border-radius:6px;padding:9px}button{cursor:pointer}button.active{background:#32617b}button:hover{border-color:var(--accent)}label{display:grid;gap:5px;font-size:13px;color:#c0cfdd}input[type=checkbox]{accent-color:#77bdd9}.checks{align-items:center;margin-top:12px}.checks label{display:flex;align-items:center;gap:7px}.vertical{display:grid;gap:6px}.columns,.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin:16px 0}.cards section{margin:0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-size:12px}th button{font-size:12px;padding:5px}details{margin-top:14px}summary{cursor:pointer;color:var(--accent)}.warn{color:#e4c48a}.muted{color:var(--muted)}.stack{display:grid;gap:10px}.big{font-size:27px}.pill{display:inline-block;padding:3px 8px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:12px}.bar{height:6px;background:#344253;border-radius:4px}.bar i{display:block;height:100%;background:#76b6ce;border-radius:4px}footer{margin-top:24px;border-top:1px solid var(--line)}@media(max-width:600px){main{padding:12px}section{padding:12px}h1{font-size:26px}.controls>*{max-width:100%}}
+
+</style></head>
+<body><main>
+<header><small>COMBAT LAB / v0.4</small><h1>Dawn of War IV</h1><p>Space Marines · Skirmish · Patch 1 · build 27288060</p></header>
+<nav id="tabs" aria-label="Views"></nav>
+<section id="settings"><h2>Battle settings</h2><div class="controls">
+<label>Calculation<select id="mode"><option value="improved">Overkill simulation</option><option value="baseline">DPS baseline</option></select></label>
+<label>Attack<select id="engagement"><option value="ranged">Ranged</option><option value="melee">Melee</option></select></label>
+<label>Distance <span id="distanceLabel">30</span><input id="distance" type="range" min="0" max="90" value="30"></label>
+<label>Metric<select id="metric"><option value="ttk">Time to kill</option><option value="dps">Effective DPS</option><option value="loss">Overkill loss</option></select></label>
+<label>Trials<select id="trials"><option>100</option><option>300</option><option>1000</option></select></label>
+<label>Area targets (estimate)<select id="area"><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+</div><div class="checks"><label><input id="spill" type="checkbox"> Transfer excess damage</label><label><input id="concealed" type="checkbox"> Target concealed</label></div>
+<details id="techDetails"><summary>Research and target veterancy</summary>
+<div class="controls"><label>Target rank<select id="targetRank"></select></label></div>
+<p>Choose researched upgrades separately for the attacking and defending armies. Starting-rank research applies a minimum rank of 1.</p>
+<div class="columns"><div><h3>Attacker research</h3><div id="attTech" class="checks vertical"></div></div><div><h3>Target research</h3><div id="defTech" class="checks vertical"></div></div></div>
+</details></section>
+<div id="view"></div>
+<footer><details><summary>Sources, assumptions and limitations</summary>
+<p>Unit statistics and equipment profiles are transcribed from <a href="https://dawnofwar4.wikitactics.com/factions/space-marines/">WikiTactics Space Marines</a>, build 27288060. Patch identification follows the <a href="https://store.steampowered.com/news/app/2272360/view/689776572217950998">official Patch 1 notes</a>. See <a href="https://dawnofwar4.wikitactics.com/mechanics/combat/">combat rules</a> and <a href="https://dawnofwar4.wikitactics.com/research/?faction=space-marines">research</a>.</p>
+<p>Streams are continuous. Discrete attacks use evenly spaced shots, independent hit rolls and immediate retargeting. The first shot occurs after one interval. Area damage uses the selected number of targets as a pooled estimate. Burst timing, projectile travel, movement, cover, abilities, attachment bonuses, Armour of Contempt and attacker casualties are excluded. Concealment and saves use expected damage. Wargear utility effects are listed where available and excluded from combat totals. Grenade splash is excluded. No active abilities are simulated.</p>
+<p>Research health bonuses are added to rank health bonuses. Leader equipment is combined with squad rifle upgrades by replacing one model's weapon. Weapon DPS and burst intervals use published rounded values. The simulation is an estimate, with reproducible random rolls. Baseline uses health divided by expected DPS and ignores overkill.</p>
+</details></footer>
+</main><script>
+const DATA = {
+  "version": "0.4",
+  "build": "27288060",
+  "patch": "Patch 1",
+  "checked": "2026-12-15",
+  "units": [
+    {
+      "id": "60",
+      "name": "Captain",
+      "hp": 800,
+      "armour": 3,
+      "cost": 350,
+      "power": 30,
+      "pop": null,
+      "models": 1,
+      "type": "Infantry",
+      "size": "Regular",
+      "aoc": 150,
+      "vetDamage": false,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Bolt Sniper",
+            "n": 1,
+            "dps": 85.33,
+            "ap": 4,
+            "range": 90,
+            "min": 0,
+            "hit": 120,
+            "acc": [
+              0.8,
+              0.93,
+              0.97
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.7,
+              "Monster": 0.7,
+              "Hero": 1,
+              "Structure": 0.4
+            },
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 1,
+            "dps": 11.33,
+            "ap": 1,
+            "range": 7,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Bolt Sniper Rifle": [],
+        "Instigator Bolt Carbine": [
+          {
+            "name": "Instigator Bolt Rifle",
+            "n": 1,
+            "dps": 157.19,
+            "ap": 5,
+            "range": 90,
+            "min": 0,
+            "hit": 140,
+            "acc": [
+              0.7,
+              0.91,
+              0.95
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.7,
+              "Monster": 0.7,
+              "Hero": 1,
+              "Structure": 0.4
+            },
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Combi-Plasma": [
+          {
+            "name": "Combi Bolter",
+            "n": 1,
+            "dps": 12.5,
+            "ap": 3,
+            "range": 90,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Combi-Plasma",
+            "n": 1,
+            "dps": 68.29,
+            "ap": 7,
+            "range": 45,
+            "min": 0,
+            "hit": 175,
+            "acc": [
+              0.65,
+              0.85,
+              0.97
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 2,
+              "Monster": 2,
+              "Hero": 1,
+              "Structure": 2
+            },
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Multi-Spectrum Array": [],
+        "Haywire Mine": [],
+        "Master of Deceit": [],
+        "Marksman Honours": [],
+        "Strategic Expertise": [],
+        "Strike from the Shadows": [],
+        "Stealth": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/captain/",
+      "slots": [
+        {
+          "label": "Primary weapon",
+          "options": [
+            {
+              "name": "Bolt Sniper Rifle",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Instigator Bolt Carbine",
+              "r": 100,
+              "p": 10,
+              "op": "ranged",
+              "group": "Instigator Bolt Carbine"
+            },
+            {
+              "name": "Combi-Plasma",
+              "r": 200,
+              "p": 30,
+              "op": "ranged",
+              "group": "Combi-Plasma"
+            }
+          ]
+        },
+        {
+          "label": "Equipment",
+          "options": [
+            {
+              "name": "None",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Multi-Spectrum Array",
+              "r": 50,
+              "p": 20,
+              "op": "utility"
+            },
+            {
+              "name": "Haywire Mine",
+              "r": 150,
+              "p": 30,
+              "op": "utility"
+            },
+            {
+              "name": "Master of Deceit",
+              "r": null,
+              "p": null,
+              "op": "utility"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "64",
+      "name": "Chaplain",
+      "hp": 1600,
+      "armour": 5,
+      "cost": 550,
+      "power": 40,
+      "pop": null,
+      "models": 1,
+      "type": "Heavy infantry",
+      "size": "Regular",
+      "aoc": 170,
+      "vetDamage": false,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Storm Bolter",
+            "n": 1,
+            "dps": 9.33,
+            "ap": 3,
+            "range": 40,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Twin Bolt-rifle",
+            "n": 1,
+            "dps": 25,
+            "ap": 6,
+            "range": 60,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 1,
+            "dps": 80,
+            "ap": 6,
+            "range": 8,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.8
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Mantra of Strength": [],
+        "Litany of Faith": [],
+        "Catechism of Fire": [],
+        "Canticle of Hate": [],
+        "Recitation of Focus": [],
+        "Hammer of Wrath": [],
+        "Aura of Dread": [],
+        "Indomitable Fury": [],
+        "Crozius Arcanum/Bolt Pistol": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/chaplain/",
+      "slots": [
+        {
+          "label": "Wargear",
+          "options": [
+            {
+              "name": "None",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Mantra of Strength",
+              "r": 100,
+              "p": 0,
+              "op": "utility"
+            },
+            {
+              "name": "Litany of Faith",
+              "r": 50,
+              "p": 20,
+              "op": "utility"
+            },
+            {
+              "name": "Catechism of Fire",
+              "r": 130,
+              "p": 10,
+              "op": "utility"
+            },
+            {
+              "name": "Canticle of Hate",
+              "r": 100,
+              "p": 20,
+              "op": "utility"
+            },
+            {
+              "name": "Recitation of Focus",
+              "r": 200,
+              "p": 5,
+              "op": "utility"
+            },
+            {
+              "name": "Hammer of Wrath",
+              "r": 90,
+              "p": 0,
+              "op": "utility"
+            },
+            {
+              "name": "Aura of Dread",
+              "r": 100,
+              "p": 10,
+              "op": "utility"
+            },
+            {
+              "name": "Indomitable Fury",
+              "r": null,
+              "p": null,
+              "op": "utility"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "67",
+      "name": "Chief Librarian",
+      "hp": 2000,
+      "armour": 4,
+      "cost": 350,
+      "power": 50,
+      "pop": null,
+      "models": 1,
+      "type": "Infantry",
+      "size": "Regular",
+      "aoc": 200,
+      "vetDamage": false,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Heavy Bolt Pistol",
+            "n": 1,
+            "dps": 21.67,
+            "ap": 3,
+            "range": 40,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Force Staff",
+            "n": 1,
+            "dps": 43.33,
+            "ap": 6,
+            "range": 8,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Emperor’s Wrath": [],
+        "Telekine Dome": [],
+        "Psychic Mastery": [],
+        "Fury of the Ancients": [],
+        "Might of Heroes": [],
+        "Force Stave/Heavy Bolt Pistol": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/chief-librarian/",
+      "slots": [
+        {
+          "label": "Wargear",
+          "options": [
+            {
+              "name": "None",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Emperor’s Wrath",
+              "r": 200,
+              "p": 10,
+              "op": "utility"
+            },
+            {
+              "name": "Telekine Dome",
+              "r": 100,
+              "p": 20,
+              "op": "utility"
+            },
+            {
+              "name": "Psychic Mastery",
+              "r": 100,
+              "p": 30,
+              "op": "utility"
+            },
+            {
+              "name": "Fury of the Ancients",
+              "r": 130,
+              "p": 20,
+              "op": "utility"
+            },
+            {
+              "name": "Might of Heroes",
+              "r": 90,
+              "p": 10,
+              "op": "utility"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "70",
+      "name": "Company Master",
+      "hp": 3000,
+      "armour": 7,
+      "cost": 450,
+      "power": 50,
+      "pop": null,
+      "models": 1,
+      "type": "Heavy infantry",
+      "size": "Regular",
+      "aoc": 200,
+      "vetDamage": false,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Storm Bolter",
+            "n": 1,
+            "dps": 33.33,
+            "ap": 4,
+            "range": 45,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Power Sword",
+            "n": 1,
+            "dps": 83.33,
+            "ap": 4,
+            "range": 7,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.6,
+              "Monster": 0.6,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Storm Bolter/Power Sword": [],
+        "Assault Cannon/Power Fist": [
+          {
+            "name": "Assault Cannon",
+            "n": 1,
+            "dps": 240,
+            "ap": 8,
+            "range": 45,
+            "min": 0,
+            "hit": 15,
+            "acc": [
+              0.4,
+              0.7,
+              0.94
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.4,
+              "Monster": 0.4,
+              "Hero": 1,
+              "Structure": 0.3
+            },
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Power Fist",
+            "n": 1,
+            "dps": 70,
+            "ap": 8,
+            "range": 7,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1.2,
+              "Monster": 1.2,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Thunder Hammer/Storm Shield": [
+          {
+            "name": "Hammer",
+            "n": 1,
+            "dps": 75,
+            "ap": 7,
+            "range": 7,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Adamantine Cuirass": [],
+        "Weapons of the First Legion": [],
+        "Teleport Beacon": [],
+        "Iron Resolve": [],
+        "Calibanite Knight": [],
+        "Fear Made Manifest": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/company-master/",
+      "slots": [
+        {
+          "label": "Weapon and shield",
+          "options": [
+            {
+              "name": "Storm Bolter / Power Sword",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Assault Cannon / Power Fist",
+              "r": 300,
+              "p": 30,
+              "op": "all",
+              "group": "Assault Cannon/Power Fist"
+            },
+            {
+              "name": "Thunder Hammer / Storm Shield",
+              "r": 130,
+              "p": 20,
+              "op": "all",
+              "group": "Thunder Hammer/Storm Shield"
+            }
+          ]
+        },
+        {
+          "label": "Equipment",
+          "options": [
+            {
+              "name": "None",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Adamantine Cuirass",
+              "r": 130,
+              "p": 0,
+              "op": "utility"
+            },
+            {
+              "name": "Weapons of the First Legion",
+              "r": 100,
+              "p": 10,
+              "op": "utility"
+            },
+            {
+              "name": "Teleport Beacon",
+              "r": 150,
+              "p": 25,
+              "op": "utility"
+            },
+            {
+              "name": "Iron Resolve",
+              "r": 90,
+              "p": 10,
+              "op": "utility"
+            },
+            {
+              "name": "Calibanite Knight",
+              "r": 120,
+              "p": 10,
+              "op": "utility"
+            },
+            {
+              "name": "Fear Made Manifest",
+              "r": 130,
+              "p": 20,
+              "op": "utility"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "76",
+      "name": "Infiltrator Squad",
+      "hp": 1100,
+      "armour": 3,
+      "cost": 350,
+      "power": 0,
+      "pop": 5,
+      "models": 5,
+      "type": "Infantry",
+      "size": "Regular",
+      "aoc": 500,
+      "vetDamage": true,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Bolt Carbine",
+            "n": 5,
+            "dps": 9.5,
+            "ap": 1,
+            "range": 50,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 4,
+            "dps": 6.67,
+            "ap": 1,
+            "range": 5,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          },
+          {
+            "name": "Melee attack",
+            "n": 1,
+            "dps": 6.67,
+            "ap": 1,
+            "range": 5,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Infiltrator Comms Array": [],
+        "Helix Gauntlet": [],
+        "Stealth": [],
+        "Reserve preparation": [],
+        "Burning Hatred": [],
+        "Take And Hold": [],
+        "Adaptive Strategy": [],
+        "Enhanced Physiology": [],
+        "Vanguard Tactics": [],
+        "Guerilla Tactics": [],
+        "Battle Drill Recall": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/infiltrator-squad/",
+      "slots": [
+        {
+          "label": "Equipment",
+          "options": [
+            {
+              "name": "None",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Infiltrator Comms Array",
+              "r": 60,
+              "p": 10,
+              "op": "utility"
+            },
+            {
+              "name": "Helix Gauntlet",
+              "r": 140,
+              "p": 15,
+              "op": "utility"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "79",
+      "name": "Assault Intercessor Squad",
+      "hp": 1700,
+      "armour": 4,
+      "cost": 400,
+      "power": 0,
+      "pop": 5,
+      "models": 5,
+      "type": "Infantry",
+      "size": "Regular",
+      "aoc": 750,
+      "vetDamage": true,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Heavy Bolt Pistol",
+            "n": 5,
+            "dps": 7,
+            "ap": 1,
+            "range": 40,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Chainsword",
+            "n": 5,
+            "dps": 15.5,
+            "ap": 2,
+            "range": 6,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Jump Packs": [],
+        "Power Sword/Hand Flamer": [
+          {
+            "name": "Heavy Bolt Pistol",
+            "n": 4,
+            "dps": 7,
+            "ap": 1,
+            "range": 40,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Chainsword",
+            "n": 4,
+            "dps": 15.5,
+            "ap": 2,
+            "range": 6,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          },
+          {
+            "name": "Hand Flamer",
+            "n": 1,
+            "dps": 5.83,
+            "ap": 3,
+            "range": 20,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": true,
+            "mode": "ranged"
+          },
+          {
+            "name": "Power Sword",
+            "n": 1,
+            "dps": 19.17,
+            "ap": 3,
+            "range": 6,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Thunder Hammer/Plasma Pistol": [
+          {
+            "name": "Heavy Bolt Pistol",
+            "n": 4,
+            "dps": 7,
+            "ap": 1,
+            "range": 40,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Chainsword",
+            "n": 4,
+            "dps": 15.5,
+            "ap": 2,
+            "range": 6,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          },
+          {
+            "name": "Plasma Pistol",
+            "n": 1,
+            "dps": 11.1,
+            "ap": 5,
+            "range": 40,
+            "min": 0,
+            "hit": 17,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Hammer",
+            "n": 1,
+            "dps": 20.83,
+            "ap": 5,
+            "range": 6,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Reserve preparation": [],
+        "Burning Hatred": [],
+        "Take And Hold": [],
+        "Adaptive Strategy": [],
+        "Battle Drill Recall": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/assault-intercessor-squad/",
+      "slots": [
+        {
+          "label": "Sergeant",
+          "options": [
+            {
+              "name": "Standard",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Power Sword / Hand Flamer",
+              "r": 20,
+              "p": 5,
+              "op": "leader",
+              "group": "Power Sword/Hand Flamer"
+            },
+            {
+              "name": "Thunder Hammer / Plasma Pistol",
+              "r": 30,
+              "p": 5,
+              "op": "leader",
+              "group": "Thunder Hammer/Plasma Pistol"
+            }
+          ]
+        },
+        {
+          "label": "Mobility",
+          "options": [
+            {
+              "name": "Standard",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Jump Packs",
+              "r": 30,
+              "p": 10,
+              "op": "utility"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "80",
+      "name": "Intercessor Squad",
+      "hp": 1400,
+      "armour": 4,
+      "cost": 400,
+      "power": 0,
+      "pop": 5,
+      "models": 5,
+      "type": "Infantry",
+      "size": "Regular",
+      "aoc": 750,
+      "vetDamage": true,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Bolt Rifle",
+            "n": 5,
+            "dps": 12,
+            "ap": 3,
+            "range": 50,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 5,
+            "dps": 8.33,
+            "ap": 1,
+            "range": 5,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Stalker Bolt Rifles": [
+          {
+            "name": "Stalker Bolt Rifle",
+            "n": 5,
+            "dps": 11,
+            "ap": 5,
+            "range": 65,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Auto Bolt Rifles": [
+          {
+            "name": "Auto Bolt Rifle",
+            "n": 5,
+            "dps": 13.83,
+            "ap": 2,
+            "range": 40,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Power Sword/Hand Flamer": [
+          {
+            "name": "Bolt Rifle",
+            "n": 4,
+            "dps": 12,
+            "ap": 3,
+            "range": 50,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 4,
+            "dps": 8.33,
+            "ap": 1,
+            "range": 5,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          },
+          {
+            "name": "Hand Flamer",
+            "n": 1,
+            "dps": 5.83,
+            "ap": 3,
+            "range": 20,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": true,
+            "mode": "ranged"
+          },
+          {
+            "name": "Power Sword",
+            "n": 1,
+            "dps": 23.33,
+            "ap": 3,
+            "range": 5,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Thunder Hammer/Plasma Pistol": [
+          {
+            "name": "Bolt Rifle",
+            "n": 4,
+            "dps": 12,
+            "ap": 3,
+            "range": 50,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 4,
+            "dps": 8.33,
+            "ap": 1,
+            "range": 5,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          },
+          {
+            "name": "Plasma Pistol",
+            "n": 1,
+            "dps": 11.1,
+            "ap": 5,
+            "range": 50,
+            "min": 0,
+            "hit": 17,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Thunder Hammer",
+            "n": 1,
+            "dps": 25,
+            "ap": 5,
+            "range": 5,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Auxiliary Grenade Launcher": [],
+        "Reserve preparation": [],
+        "Burning Hatred": [],
+        "Take And Hold": [],
+        "Adaptive Strategy": [],
+        "Enhanced Physiology": [],
+        "Battle Drill Recall": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/intercessor-squad/",
+      "slots": [
+        {
+          "label": "Squad rifles",
+          "options": [
+            {
+              "name": "Bolt Rifle",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Stalker Bolt Rifles",
+              "r": 90,
+              "p": 0,
+              "op": "rifle",
+              "group": "Stalker Bolt Rifles"
+            },
+            {
+              "name": "Auto Bolt Rifles",
+              "r": 80,
+              "p": 0,
+              "op": "rifle",
+              "group": "Auto Bolt Rifles"
+            }
+          ]
+        },
+        {
+          "label": "Sergeant",
+          "options": [
+            {
+              "name": "Standard",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Power Sword / Hand Flamer",
+              "r": 30,
+              "p": 5,
+              "op": "leader",
+              "group": "Power Sword/Hand Flamer"
+            },
+            {
+              "name": "Thunder Hammer / Plasma Pistol",
+              "r": 30,
+              "p": 8,
+              "op": "leader",
+              "group": "Thunder Hammer/Plasma Pistol"
+            }
+          ]
+        },
+        {
+          "label": "Auxiliary",
+          "options": [
+            {
+              "name": "None",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Auxiliary Grenade Launcher",
+              "r": 30,
+              "p": 5,
+              "op": "grenade"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "81",
+      "name": "Eliminator Squad",
+      "hp": 900,
+      "armour": 3,
+      "cost": 450,
+      "power": 0,
+      "pop": 6,
+      "models": 3,
+      "type": "Infantry",
+      "size": "Regular",
+      "aoc": 450,
+      "vetDamage": true,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Bolt Sniper",
+            "n": 3,
+            "dps": 19.96,
+            "ap": 3,
+            "range": 90,
+            "min": 0,
+            "hit": 63,
+            "acc": [
+              0.6,
+              0.85,
+              0.95
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 3,
+            "dps": 7.5,
+            "ap": 1,
+            "range": 5,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Las Fusils": [
+          {
+            "name": "Las Fusil",
+            "n": 3,
+            "dps": 22.86,
+            "ap": 6,
+            "range": 90,
+            "min": 0,
+            "hit": 105,
+            "acc": [
+              0.6,
+              0.85,
+              0.98
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Instigator Bolt Carbine": [
+          {
+            "name": "Bolt Sniper",
+            "n": 2,
+            "dps": 19.96,
+            "ap": 3,
+            "range": 90,
+            "min": 0,
+            "hit": 63,
+            "acc": [
+              0.6,
+              0.85,
+              0.95
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Instigator Bolt Rifle",
+            "n": 1,
+            "dps": 73.85,
+            "ap": 4,
+            "range": 70,
+            "min": 0,
+            "hit": 80,
+            "acc": [
+              0.7,
+              0.91,
+              0.95
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.9,
+              "Monster": 0.9,
+              "Hero": 1,
+              "Structure": 1
+            },
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Stealth": [],
+        "Reserve preparation": [],
+        "Burning Hatred": [],
+        "Take And Hold": [],
+        "Adaptive Strategy": [],
+        "Vanguard Tactics": [],
+        "Guerilla Tactics": [],
+        "Battle Drill Recall": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/eliminator-squad/",
+      "slots": [
+        {
+          "label": "Rifles",
+          "options": [
+            {
+              "name": "Bolt Sniper",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Las Fusils",
+              "r": 100,
+              "p": 15,
+              "op": "allRanged",
+              "group": "Las Fusils"
+            },
+            {
+              "name": "Instigator Bolt Carbine",
+              "r": 30,
+              "p": 0,
+              "op": "allRanged",
+              "group": "Instigator Bolt Carbine"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "82",
+      "name": "Invictor Tactical Warsuit",
+      "hp": 3800,
+      "armour": 6,
+      "cost": 470,
+      "power": 40,
+      "pop": 8,
+      "models": 1,
+      "type": "Vehicle",
+      "size": "Big",
+      "aoc": 0,
+      "vetDamage": true,
+      "meleeSpecialist": false,
+      "profiles": {
+        "default": [
+          {
+            "name": "Incendium Cannon",
+            "n": 1,
+            "dps": 12.5,
+            "ap": 4,
+            "range": 20,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 0.9,
+              "Vehicle": 0.5,
+              "Monster": 0.7,
+              "Hero": 1,
+              "Structure": 1
+            },
+            "area": true,
+            "mode": "ranged"
+          },
+          {
+            "name": "Heavy Bolter",
+            "n": 1,
+            "dps": 10.83,
+            "ap": 4,
+            "range": 65,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Twin Ironhail Heavy Stubber",
+            "n": 1,
+            "dps": 7.5,
+            "ap": 2,
+            "range": 65,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 1,
+            "dps": 75,
+            "ap": 8,
+            "range": 3,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.75
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Twin Ironhail Autocannon": [
+          {
+            "name": "Twin Autocannon",
+            "n": 1,
+            "dps": 66.67,
+            "ap": 6,
+            "range": 80,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Incendium Cannon": [],
+        "Reserve preparation": [],
+        "Adaptive Strategy": [],
+        "Guerilla Tactics": [],
+        "Reinforced Bulwarks": [],
+        "Battle Drill Recall": [],
+        "Ancient Fury": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/invictor-tactical-warsuit/",
+      "slots": [
+        {
+          "label": "Armament",
+          "options": [
+            {
+              "name": "Incendium Cannon",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Twin Ironhail Autocannon",
+              "r": 40,
+              "p": 15,
+              "op": "replace",
+              "group": "Twin Ironhail Autocannon",
+              "remove": "Incendium Cannon"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "85",
+      "name": "Outrider Squad",
+      "hp": 1950,
+      "armour": 5,
+      "cost": 450,
+      "power": 15,
+      "pop": 8,
+      "models": 3,
+      "type": "Heavy infantry",
+      "size": "Big",
+      "aoc": 450,
+      "vetDamage": true,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Heavy Bolt Pistol",
+            "n": 3,
+            "dps": 5.83,
+            "ap": 3,
+            "range": 35,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Twin Bolt-rifle",
+            "n": 3,
+            "dps": 16.67,
+            "ap": 6,
+            "range": 60,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 3,
+            "dps": 35,
+            "ap": 6,
+            "range": 8,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ]
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/outrider-squad/",
+      "slots": []
+    },
+    {
+      "id": "86",
+      "name": "Redemptor Dreadnought",
+      "hp": 5500,
+      "armour": 8,
+      "cost": 550,
+      "power": 55,
+      "pop": 12,
+      "models": 1,
+      "type": "Vehicle",
+      "size": "Big",
+      "aoc": 0,
+      "vetDamage": true,
+      "meleeSpecialist": false,
+      "profiles": {
+        "default": [
+          {
+            "name": "Heavy Onslaught Gatling Cannon",
+            "n": 1,
+            "dps": 83.33,
+            "ap": 5,
+            "range": 55,
+            "min": 12,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Heavy Flamer",
+            "n": 1,
+            "dps": 12.5,
+            "ap": 4,
+            "range": 18,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.5,
+              "Monster": 0.5,
+              "Hero": 1,
+              "Structure": 1
+            },
+            "area": true,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 1,
+            "dps": 100,
+            "ap": 9,
+            "range": 7,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.75
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Anti-Armour Pattern": [
+          {
+            "name": "Storm Bolters",
+            "n": 1,
+            "dps": 6.67,
+            "ap": 7,
+            "range": 55,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Macro Plasma Incinerator",
+            "n": 1,
+            "dps": 83.12,
+            "ap": 7,
+            "range": 60,
+            "min": 0,
+            "hit": 200,
+            "acc": [
+              0.55,
+              0.72,
+              0.93
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Onslaught Gatling Cannon",
+            "n": 1,
+            "dps": 41.67,
+            "ap": 5,
+            "range": 55,
+            "min": 12,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Anti-Infantry Pattern": [],
+        "Reserve preparation": [],
+        "Terrifying Efficiency": [],
+        "Heroes of the Chapter": [],
+        "Armoured Spearhead": [],
+        "Reinforced Bulwarks": [],
+        "Armoured Wrath": [],
+        "Ancient Fury": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/redemptor-dreadnought/",
+      "slots": [
+        {
+          "label": "Pattern",
+          "options": [
+            {
+              "name": "Anti-Infantry Pattern",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Anti-Armour Pattern",
+              "r": 80,
+              "p": 20,
+              "op": "allRanged",
+              "group": "Anti-Armour Pattern"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "87",
+      "name": "Gladiator Reaper",
+      "hp": 6800,
+      "armour": 9,
+      "cost": 600,
+      "power": 65,
+      "pop": 12,
+      "models": 1,
+      "type": "Vehicle",
+      "size": "Big",
+      "aoc": 0,
+      "vetDamage": true,
+      "meleeSpecialist": false,
+      "profiles": {
+        "default": [
+          {
+            "name": "Twin Heavy Onslaught Gatling Cannon",
+            "n": 1,
+            "dps": 105,
+            "ap": 6,
+            "range": 55,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.6,
+              "Monster": 0.6,
+              "Hero": 1,
+              "Structure": 1
+            },
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Tempest Bolter",
+            "n": 2,
+            "dps": 11.67,
+            "ap": 5,
+            "range": 55,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Valiant Pattern": [
+          {
+            "name": "Twin Las Talon",
+            "n": 1,
+            "dps": 169.7,
+            "ap": 9,
+            "range": 70,
+            "min": 0,
+            "hit": 175,
+            "acc": [
+              0.6,
+              0.77,
+              0.95
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Multi-melta",
+            "n": 2,
+            "dps": 29.62,
+            "ap": 10,
+            "range": 30,
+            "min": 0,
+            "hit": 64.8,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Reaper Pattern": [],
+        "Armoured Spearhead": [],
+        "Reinforced Bulwarks": [],
+        "Armoured Wrath": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/gladiator-reaper/",
+      "slots": [
+        {
+          "label": "Pattern",
+          "options": [
+            {
+              "name": "Reaper Pattern",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Valiant Pattern",
+              "r": 100,
+              "p": 20,
+              "op": "all",
+              "group": "Valiant Pattern"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "88",
+      "name": "Repulsor Executioner",
+      "hp": 9500,
+      "armour": 10,
+      "cost": 700,
+      "power": 85,
+      "pop": 15,
+      "models": 1,
+      "type": "Vehicle",
+      "size": "Big",
+      "aoc": 0,
+      "vetDamage": true,
+      "meleeSpecialist": false,
+      "profiles": {
+        "default": [
+          {
+            "name": "Macro Plasma Incinerator",
+            "n": 1,
+            "dps": 53.93,
+            "ap": 7,
+            "range": 65,
+            "min": 0,
+            "hit": 300,
+            "acc": [
+              0.6,
+              0.9,
+              0.96
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Twin Heavy Bolter",
+            "n": 1,
+            "dps": 16.67,
+            "ap": 7,
+            "range": 65,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Stormbolter",
+            "n": 2,
+            "dps": 11.67,
+            "ap": 6,
+            "range": 45,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Twin Icarus Irontail Heavy Stubber",
+            "n": 1,
+            "dps": 58.33,
+            "ap": 8,
+            "range": 65,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Heavy Onslaught Gatling Cannon",
+            "n": 1,
+            "dps": 58.33,
+            "ap": 5,
+            "range": 60,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Heavy Laser Destroyer": [
+          {
+            "name": "Heavy Laser Destroyer",
+            "n": 1,
+            "dps": 83.12,
+            "ap": 10,
+            "range": 60,
+            "min": 0,
+            "hit": 400,
+            "acc": [
+              0.5,
+              0.93,
+              0.95
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Macro Plasma Incinerator": [],
+        "Armoured Spearhead": [],
+        "Reinforced Bulwarks": [],
+        "Armoured Wrath": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/repulsor-executioner/",
+      "slots": [
+        {
+          "label": "Main weapon",
+          "options": [
+            {
+              "name": "Macro Plasma Incinerator",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Heavy Laser Destroyer",
+              "r": 200,
+              "p": 40,
+              "op": "replace",
+              "group": "Heavy Laser Destroyer",
+              "remove": "Macro Plasma Incinerator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "91",
+      "name": "Eradicator Squad",
+      "hp": 1800,
+      "armour": 5,
+      "cost": 450,
+      "power": 20,
+      "pop": 6,
+      "models": 3,
+      "type": "Heavy infantry",
+      "size": "Regular",
+      "aoc": 600,
+      "vetDamage": true,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Melta Rifle",
+            "n": 3,
+            "dps": 35.15,
+            "ap": 6,
+            "range": 45,
+            "min": 0,
+            "hit": 145,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.5
+            },
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Melee attack",
+            "n": 3,
+            "dps": 6.67,
+            "ap": 2,
+            "range": 5,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Heavy Melta Rifles": [
+          {
+            "name": "Heavy Melta Rifle",
+            "n": 3,
+            "dps": 41.35,
+            "ap": 8,
+            "range": 38,
+            "min": 0,
+            "hit": 230,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 1,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.75
+            },
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Reserve preparation": [],
+        "Terrifying Efficiency": [],
+        "Burning Hatred": [],
+        "Take And Hold": [],
+        "Heroes of the Chapter": [],
+        "Battle Drill Recall": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/eradicator-squad/",
+      "slots": [
+        {
+          "label": "Rifles",
+          "options": [
+            {
+              "name": "Melta Rifles",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Heavy Melta Rifles",
+              "r": 150,
+              "p": 25,
+              "op": "allRanged",
+              "group": "Heavy Melta Rifles"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "92",
+      "name": "Bladeguard Veteran Squad",
+      "hp": 2400,
+      "armour": 7,
+      "cost": 500,
+      "power": 20,
+      "pop": 6,
+      "models": 3,
+      "type": "Infantry",
+      "size": "Regular",
+      "aoc": 600,
+      "vetDamage": true,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Heavy Bolt Pistol",
+            "n": 3,
+            "dps": 5.83,
+            "ap": 3,
+            "range": 35,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Power Sword",
+            "n": 3,
+            "dps": 46.67,
+            "ap": 5,
+            "range": 6,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.6,
+              "Monster": 0.6,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ]
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/bladeguard-veteran-squad/",
+      "slots": []
+    },
+    {
+      "id": "93",
+      "name": "Terminator Squad",
+      "hp": 3100,
+      "armour": 8,
+      "cost": 550,
+      "power": 40,
+      "pop": 8,
+      "models": 5,
+      "type": "Heavy infantry",
+      "size": "Regular",
+      "aoc": 750,
+      "vetDamage": true,
+      "meleeSpecialist": true,
+      "profiles": {
+        "default": [
+          {
+            "name": "Storm Bolter",
+            "n": 5,
+            "dps": 16.67,
+            "ap": 3,
+            "range": 50,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Power Fist",
+            "n": 5,
+            "dps": 36.67,
+            "ap": 8,
+            "range": 6,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.75,
+              "Monster": 1,
+              "Hero": 1,
+              "Structure": 0.7
+            },
+            "area": false,
+            "mode": "melee"
+          }
+        ],
+        "Heavy Flamer": [
+          {
+            "name": "Storm Bolter",
+            "n": 4,
+            "dps": 16.67,
+            "ap": 3,
+            "range": 50,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Heavy Flamer",
+            "n": 1,
+            "dps": 5.83,
+            "ap": 4,
+            "range": 18,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": true,
+            "mode": "ranged"
+          }
+        ],
+        "Assault Cannon": [
+          {
+            "name": "Storm Bolter",
+            "n": 4,
+            "dps": 16.67,
+            "ap": 3,
+            "range": 50,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Assault Cannon",
+            "n": 1,
+            "dps": 40,
+            "ap": 8,
+            "range": 50,
+            "min": 0,
+            "hit": 2.5,
+            "acc": [
+              0.4,
+              0.7,
+              0.94
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 2,
+              "Monster": 2,
+              "Hero": 1,
+              "Structure": 2
+            },
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Reserve preparation": [],
+        "Terrifying Efficiency": [],
+        "Burning Hatred": [],
+        "Take And Hold": [],
+        "Fury of the First Company": [],
+        "Heroes of the Chapter": [],
+        "Battle Drill Recall": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/terminator-squad/",
+      "slots": [
+        {
+          "label": "Heavy weapon",
+          "options": [
+            {
+              "name": "Storm Bolters",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Heavy Flamer",
+              "r": 70,
+              "p": 0,
+              "op": "oneRanged",
+              "group": "Heavy Flamer"
+            },
+            {
+              "name": "Assault Cannon",
+              "r": 60,
+              "p": 10,
+              "op": "oneRanged",
+              "group": "Assault Cannon"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "95",
+      "name": "Gladiator Valiant",
+      "hp": 6800,
+      "armour": 9,
+      "cost": 700,
+      "power": 85,
+      "pop": 12,
+      "models": 1,
+      "type": "Vehicle",
+      "size": "Big",
+      "aoc": 0,
+      "vetDamage": true,
+      "meleeSpecialist": false,
+      "profiles": {
+        "default": [
+          {
+            "name": "Twin Las Talon",
+            "n": 1,
+            "dps": 169.7,
+            "ap": 9,
+            "range": 70,
+            "min": 0,
+            "hit": 175,
+            "acc": [
+              0.6,
+              0.77,
+              0.95
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Multi-melta",
+            "n": 2,
+            "dps": 29.62,
+            "ap": 10,
+            "range": 30,
+            "min": 0,
+            "hit": 64.8,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Valiant Pattern": [],
+        "Reaper Pattern": [
+          {
+            "name": "Twin Heavy Onslaught Gatling Cannon",
+            "n": 1,
+            "dps": 105,
+            "ap": 6,
+            "range": 55,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {
+              "Infantry": 1,
+              "Heavy infantry": 1,
+              "Vehicle": 0.6,
+              "Monster": 0.6,
+              "Hero": 1,
+              "Structure": 1
+            },
+            "area": false,
+            "mode": "ranged"
+          },
+          {
+            "name": "Tempest Bolter",
+            "n": 2,
+            "dps": 11.67,
+            "ap": 5,
+            "range": 55,
+            "min": 0,
+            "hit": 0,
+            "acc": [
+              1,
+              1,
+              1
+            ],
+            "mult": {},
+            "area": false,
+            "mode": "ranged"
+          }
+        ],
+        "Armoured Spearhead": [],
+        "Reinforced Bulwarks": [],
+        "Armoured Wrath": []
+      },
+      "source": "https://dawnofwar4.wikitactics.com/units/gladiator-valiant/",
+      "slots": [
+        {
+          "label": "Pattern",
+          "options": [
+            {
+              "name": "Valiant Pattern",
+              "r": 0,
+              "p": 0,
+              "op": "none"
+            },
+            {
+              "name": "Reaper Pattern",
+              "r": 0,
+              "p": 0,
+              "op": "all",
+              "group": "Reaper Pattern"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "research": [
+    {
+      "name": "Terrifying Efficiency",
+      "effect": "damage",
+      "value": 0.15,
+      "ids": [
+        "92",
+        "86",
+        "91",
+        "93"
+      ]
+    },
+    {
+      "name": "Burning Hatred",
+      "effect": "aocGain",
+      "value": 0.5,
+      "ids": [
+        "79",
+        "92",
+        "81",
+        "91",
+        "76",
+        "80",
+        "85",
+        "93"
+      ]
+    },
+    {
+      "name": "Take And Hold",
+      "effect": "utility",
+      "value": 1,
+      "ids": [
+        "79",
+        "92",
+        "81",
+        "91",
+        "76",
+        "80",
+        "85",
+        "93"
+      ]
+    },
+    {
+      "name": "Devastating Charge",
+      "effect": "meleeDamage",
+      "value": 0.2,
+      "ids": [
+        "85"
+      ]
+    },
+    {
+      "name": "Fury of the First Company",
+      "effect": "production",
+      "value": -0.5,
+      "ids": [
+        "93"
+      ]
+    },
+    {
+      "name": "Heroes of the Chapter",
+      "effect": "xp",
+      "value": 0.1,
+      "ids": [
+        "92",
+        "86",
+        "91",
+        "93"
+      ]
+    },
+    {
+      "name": "Adaptive Strategy",
+      "effect": "production",
+      "value": -0.25,
+      "ids": [
+        "79",
+        "81",
+        "76",
+        "80",
+        "82"
+      ]
+    },
+    {
+      "name": "Rapid Embarkation",
+      "effect": "utility",
+      "value": 1,
+      "ids": []
+    },
+    {
+      "name": "Orbital Onslaught",
+      "effect": "utility",
+      "value": 3,
+      "ids": []
+    },
+    {
+      "name": "Lightning Deployment",
+      "effect": "utility",
+      "value": -0.25,
+      "ids": []
+    },
+    {
+      "name": "Not One Backwards Step",
+      "effect": "meleeTaken",
+      "value": -0.15,
+      "ids": "all"
+    },
+    {
+      "name": "Blitzing Fusillade",
+      "effect": "utility",
+      "value": 0,
+      "ids": []
+    },
+    {
+      "name": "War-Tempered Artifice",
+      "effect": "utility",
+      "value": 0,
+      "ids": []
+    },
+    {
+      "name": "Enhanced Physiology",
+      "effect": "armour",
+      "value": 1,
+      "ids": [
+        "76"
+      ]
+    },
+    {
+      "name": "Vanguard Tactics",
+      "effect": "concealment",
+      "value": -0.2,
+      "ids": [
+        "81",
+        "76"
+      ]
+    },
+    {
+      "name": "Armoured Spearhead",
+      "effect": "save",
+      "value": 0.15,
+      "ids": [
+        "86",
+        "87",
+        "95",
+        "88"
+      ]
+    },
+    {
+      "name": "Guerilla Tactics",
+      "effect": "hp",
+      "value": 0.1,
+      "ids": [
+        "81",
+        "76",
+        "82"
+      ]
+    },
+    {
+      "name": "Reinforced Bulwarks",
+      "effect": "hp",
+      "value": 0.1,
+      "ids": [
+        "86",
+        "87",
+        "95",
+        "82",
+        "85",
+        "88"
+      ]
+    },
+    {
+      "name": "Battle Drill Recall",
+      "effect": "startRank",
+      "value": 1,
+      "ids": [
+        "76",
+        "80",
+        "79",
+        "81",
+        "82",
+        "92",
+        "91",
+        "93"
+      ]
+    },
+    {
+      "name": "Armoured Wrath",
+      "effect": "startRank",
+      "value": 1,
+      "ids": [
+        "86",
+        "85",
+        "95",
+        "87",
+        "88"
+      ]
+    },
+    {
+      "name": "Ancient Fury",
+      "effect": "hp",
+      "value": 0.15,
+      "ids": [
+        "86",
+        "82"
+      ]
+    },
+    {
+      "name": "Enhanced Physiology · Intercessors",
+      "effect": "armour",
+      "value": 2,
+      "ids": [
+        "80"
+      ]
+    }
+  ]
+};
+if(typeof module !== 'undefined') module.exports = DATA;
+
+DATA.structures = [
+ ['Chapter Keep',15000,10,550,20,45],
+ ['Chapel Barracks',1500,5,200,0,40],
+ ['Sanctum',3300,7,400,25,40],
+ ['Armoury',5000,8,400,45,50],
+ ['Strategium',2000,4,100,5,35],
+ ['Tarantula Turret',2000,4,250,20,20],
+ ['Hammerfall Bunker',3000,8,450,80,10],
+ ['Auspex Shrine I',2000,4,50,15,30],
+ ['Power Generator',2000,3,150,0,15],
+ ['Storm Bolter Drop Pod',1000,4,null,null,null],
+ ['Thunderhawk Relay',3000,6,150,15,30]
+].map(([name,hp,armour,cost,power,seconds],i)=>({id:'s'+i,name,hp,armour,cost,power,seconds,models:1,type:'Structure',size:'Big'}));
+DATA.structures.push({id:'s11',name:'Power Node',hp:null,armour:null,models:1,type:'Structure',size:'Big',captureOnly:true});
+DATA.structureUpgrades = [
+ {name:'Vanguard Attachment',parent:'Chapel Barracks',r:200,p:10},
+ {name:'Heavy Elites Attachment',parent:'Sanctum',r:250,p:30},
+ {name:'Heavy Armour Attachment',parent:'Armoury',r:350,p:40},
+ {name:'Twin Lascannon',parent:'Tarantula Turret',r:50,p:25},
+ {name:'Heavy Flamer Arrays',parent:'Hammerfall Bunker',r:100,p:0},
+ {name:'Auspex Shrine II',parent:'Auspex Shrine I',r:70,p:30},
+ {name:'Auspex Shrine III',parent:'Auspex Shrine II',r:100,p:40}
+];
+
+// The fifth Infiltrator melee entry is disabled in the default loadout.
+DATA.units.find(u=>u.id==='76').profiles.default=DATA.units.find(u=>u.id==='76').profiles.default.filter((w,i)=>!(w.mode==='melee' && i>1));
+DATA.stratagems = [
+ {name:'Angels of Death',cp:4,cooldown:180,effect:'Enemy damage dealt reduced by 30% for 20 seconds.'},
+ {name:'Battle Honours',cp:2,cooldown:120,effect:'Grants XP to a selected unit.'},
+ {name:'Orbital Bombardment',cp:13,cooldown:260,effect:'Area bombardment at a selected location.'},
+ {name:'Precognition',cp:0,cooldown:240,effect:'Reveals units in fog of war for 25 seconds.'},
+ {name:'Thunderhawk Cluster Bombs',cp:7,cooldown:35,effect:'Area bombing run at a selected location.'},
+ {name:'Veteran Reinforcements',cp:8,cooldown:240,effect:'Deploys a Terminator Squad.'}
+];
+
+</script><script>
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./data.js'):(typeof DATA!=='undefined'?DATA:root.DATA));if(typeof module==='object'&&module.exports)module.exports=api;else root.Combat=api;})(typeof globalThis!=='undefined'?globalThis:this,function(data){
+'use strict';
+const byId=id=>data.units.find(u=>u.id===String(id));
+const copy=w=>({...w,acc:[...w.acc],mult:{...w.mult}});
+function config(id){return {id:String(id),slots:(byId(id)?.slots??[]).map(()=>0),rank:0};}
+function resolve(c){
+ const u=byId(c.id);if(!u)throw Error('Unknown unit');
+ let w=u.profiles.default.map(copy),r=u.cost,p=u.power,notes=[];
+ const removeOne=name=>{const x=w.find(z=>z.name===name);if(x){x.n--;w=w.filter(z=>z.n>0);}};
+ for(let i=0;i<u.slots.length;i++){
+  const o=u.slots[i].options[c.slots[i]||0];if(!o||o.op==='none')continue;
+  if(o.r==null||o.p==null)notes.push(o.name+' cost unknown');else {r+=o.r;p+=o.p;}
+  const g=u.profiles[o.group]||[];
+  if(o.op==='utility')notes.push(o.name+' effects excluded');
+  if(o.op==='all')w=g.map(copy);
+  if(o.op==='allRanged'){w=w.filter(x=>x.mode!=='ranged');w.push(...g.filter(x=>x.mode==='ranged').map(copy));}
+  if(o.op==='ranged'){w=w.filter(x=>x.mode!=='ranged');w.push(...g.filter(x=>x.mode==='ranged').map(copy));}
+  if(o.op==='replace'){w=w.filter(x=>x.name!==o.remove);w.push(...g.filter(x=>x.name!==o.remove).map(copy));}
+  if(o.op==='rifle'){w=w.filter(x=>x.mode!=='ranged');w.push(...g.map(copy));}
+  if(o.op==='leader'){
+   const ranged=w.find(x=>x.mode==='ranged'),melee=w.find(x=>x.mode==='melee');
+   if(ranged)removeOne(ranged.name);if(melee)removeOne(melee.name);
+   w.push(...g.slice(-2).map(copy));
+  }
+  if(o.op==='oneRanged'){
+   const ranged=w.find(x=>x.mode==='ranged');if(ranged)removeOne(ranged.name);
+   w.push(...g.filter(x=>x.name!=='Storm Bolter').map(copy));
+  }
+  if(o.op==='grenade'){
+   w.push({name:'Auxiliary Grenade Launcher',n:1,dps:14/4.31,hit:14,ap:2,range:50,min:0,acc:[.5,.85,.9],mult:{},mode:'ranged',conditional:true});
+   notes.push('Grenade impact approximation; splash excluded');
+  }
+ }
+ if(u.id==='95'&&c.slots[0]===1){r=600;p=65;}
+ return {...u,w,cost:r,power:p,notes};
+}
+function applicable(research,u){return research.filter(q=>q.ids==='all'||q.ids.includes(u.id));}
+function effects(u,enabled,role){
+ const e={hp:0,damage:0,meleeDamage:0,armour:0,save:0,meleeTaken:0,concealment:0,startRank:0};
+ for(const q of applicable(data.research,u)){
+  if(!enabled.includes(q.name.split(' · ')[0]))continue;
+  if(Object.hasOwn(e,q.effect))e[q.effect]+=q.value;
+ }
+ return e;
+}
+function stats(c,enabled=[]){
+ const u=resolve(c),e=effects(u,enabled),rank=Math.min(10,Math.max(0,Number(c.rank)||0,e.startRank));
+ return {...u,rank,modelHP:u.hp/u.models*(1+.1*rank+e.hp),health:u.hp*(1+.1*rank+e.hp),
+  armour:u.armour+e.armour,damage:(1+(u.vetDamage?.05*rank:0))*(1+e.damage),
+  meleeDamage:1+e.meleeDamage,save:e.save,meleeTaken:e.meleeTaken,concealment:([60,76,81].includes(+u.id)?-.3:0)+e.concealment,
+  aoc:u.aoc+([60,64,67,70,76,79,80,81,85,91,92,93].includes(+u.id)?400*rank:0)};
+}
+const generic=[
+ {id:'g0',name:'Light infantry',hp:1000,models:10,armour:2,type:'Infantry',size:'Small'},
+ {id:'g1',name:'Standard infantry',hp:1000,models:5,armour:4,type:'Infantry',size:'Regular'},
+ {id:'g2',name:'Heavy infantry',hp:1750,models:5,armour:7,type:'Heavy infantry',size:'Regular'},
+ {id:'g3',name:'Light vehicle',hp:1500,models:1,armour:6,type:'Vehicle',size:'Big'},
+ {id:'g4',name:'Heavy vehicle',hp:3000,models:1,armour:9,type:'Vehicle',size:'Big'},
+ {id:'g5',name:'Structure',hp:3000,models:1,armour:8,type:'Structure',size:'Big'}
+];
+function target(id,rank=0,tech=[]){
+ const structure=data.structures.find(x=>x.id===id);
+ if(structure){const bonus=tech.includes('Reinforced Bulwarks')&&structure.name==='Auspex Shrine I'?1000:0;
+  return {...structure,modelHP:(structure.hp||0)+bonus,health:(structure.hp||0)+bonus,save:0,meleeTaken:tech.includes('Not One Backwards Step')?-.15:0,meleeSpecialist:false,aoc:0};}
+ const g=generic.find(x=>x.id===id);if(g)return {...g,modelHP:g.hp/g.models,health:g.hp,save:0,meleeTaken:0,meleeSpecialist:false,aoc:0};
+ return stats({...config(id),rank},tech);
+}
+function profile(u,t,settings){
+ const distance=Number(settings.distance),mode=settings.engagement||'ranged',size=['Small','Regular','Big'].indexOf(t.size);
+ return u.w.filter(w=>w.mode===mode&&distance<=w.range&&distance>=(w.min||0)).map(w=>{
+  const ap=w.conditional&&['Vehicle','Monster','Structure'].includes(t.type)?6:w.ap;
+  const hit=w.conditional&&['Vehicle','Monster','Structure'].includes(t.type)?141:w.hit;
+  const armour=Math.max(.1,1-.08*Math.max(0,t.armour-ap));
+  const melee=mode==='melee'&&t.meleeSpecialist?.7:1;
+  const save=Math.min(1,Math.max(0,t.save||0));
+  const factor=hit?(1-save)*Math.max(.1,melee*armour):Math.max(.1,melee*Math.min(armour,1-save));
+  const taken=mode==='melee'?1+(t.meleeTaken||0):1;
+  const multiplier=factor*(w.mult[t.type]??1)*u.damage*(mode==='melee'?u.meleeDamage:1)*taken*(1+(t.concealed?t.concealment||0:0));
+  return {...w,hit,multiplier,prob:w.acc[Math.max(0,size)]??1,rate:w.dps,areaCount:w.area?Math.max(1,Math.min(t.models,Number(settings.area)||1)):1};
+ }).filter(w=>w.rate>0&&w.multiplier>0);
+}
+function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
+function estimate(u,t,s={}){
+ const weapons=profile(u,t,s),total=t.health, hp=t.modelHP;
+ const nominal=weapons.reduce((a,w)=>a+w.rate*w.n*w.multiplier*w.prob*w.areaCount,0);
+ if(!nominal||!Number.isFinite(total)||!hp)return {ttk:Infinity,dps:0,loss:0,nominal:0};
+ if(s.mode==='baseline')return {ttk:total/nominal,dps:nominal,loss:0,nominal};
+ const streams=weapons.filter(w=>!w.hit),shots=weapons.filter(w=>w.hit).flatMap(w=>Array.from({length:w.n},()=>w));
+ const rate=n=>streams.reduce((a,w)=>a+w.rate*w.n*w.multiplier*w.prob*(w.area?Math.min(n,Number(s.area)||1):1),0);
+ if(!shots.length){let time=0;for(let n=t.models;n>0;n--)time+=hp/rate(n);return {ttk:time,dps:total/time,loss:0,nominal};}
+ const trials=Math.max(1,Math.min(1000,Number(s.trials)||100)),random=rng(42);
+ let times=0,waste=0;
+ for(let k=0;k<trials;k++){
+  let n=t.models,h=hp,time=0;
+  let events=shots.map(w=>w.hit/w.rate);
+  let steps=0;
+  while(n>0&&steps++<100000){
+   const continuous=rate(n),next=Math.min(...events),death=continuous?time+h/continuous:Infinity;
+   if(death<=next){time=death;n--;h=hp;continue;}
+   h-=continuous*(next-time);time=next;
+   for(let j=0;j<shots.length&&n>0;j++){
+    if(events[j]!==next)continue;
+    const w=shots[j];events[j]+=w.hit/w.rate;
+    if(random()>=w.prob)continue;
+    const damage=w.hit*w.multiplier;h-=damage;
+    if(h<=0){n--;if(s.spill){while(n>0&&h<=-hp){h+=hp;n--;}if(n>0)h+=hp;else waste+=Math.max(0,-h);}
+     else {waste+=Math.max(0,-h);h=hp;}}
+   }
+  }
+  if(n>0)return {ttk:Infinity,dps:0,loss:0,nominal};
+  times+=time;
+ }
+ const ttk=times/trials;return {ttk,dps:total/ttk,loss:100*waste/(total*trials+waste),nominal};
+}
+return {config,resolve,stats,target,generic,estimate,profile,applicable,byId,data};
+});
+
+</script><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const units=DATA.units.filter(u=>u.id!=='95').sort((a,b)=>a.name.localeCompare(b.name));
+const targets=[...Combat.generic,...units,...DATA.structures.filter(s=>!s.captureOnly)];
+const targetName=id=>targets.find(t=>t.id===id)?.name||id;
+const names=['Matrix','Target ranking','Unit comparison','Wargear','Database'];
+const state={tab:'Matrix',roster:units.map(u=>Combat.config(u.id)),compare:[Combat.config(80),Combat.config(87)],gear:[Combat.config(80),Combat.config(80)],family:'80',edit:'80',target:'g1',matrix:['g0','g1','g2','g3','g4'],sort:0,att:[],def:[]};
+state.gear[1].slots[0]=1;
+const options=(items,value)=>items.map(([v,n])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(n)}</option>`).join('');
+const unitOptions=v=>options(units.map(u=>[u.id,u.name]),v);
+const targetOptions=v=>options(targets.map(u=>[u.id,u.name]),v);
+const rankOptions=v=>options(Array.from({length:11},(_,i)=>[i,i?'Rank '+i:'Rank 0']),v);
+const researchNames=[...new Set(DATA.research.map(r=>r.name.split(' · ')[0]))].sort();
+for(const side of ['att','def']){
+ $(side+'Tech').innerHTML=researchNames.map(n=>`<label><input type="checkbox" data-tech="${side}" value="${esc(n)}"> ${esc(n)}</label>`).join('');
+}
+$('targetRank').innerHTML=rankOptions(0);
+let cache=new Map();
+function settings(){return {mode:$('mode').value,engagement:$('engagement').value,distance:+$('distance').value,trials:+$('trials').value,area:+$('area').value,spill:$('spill').checked};}
+function calc(c,id){
+ const s=settings(),rank=+$('targetRank').value,concealed=$('concealed').checked;
+ const key=JSON.stringify([c,id,s,rank,concealed,state.att,state.def]);
+ if(!cache.has(key)){
+  const a=Combat.stats(c,state.att),t=Combat.target(id,rank,state.def);t.concealed=concealed;
+  cache.set(key,Combat.estimate(a,t,s));
+ }return cache.get(key);
+}
+const fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
+const metric=()=>$('metric').value;
+const metricTitle=()=>({ttk:'Time to kill (s)',dps:'Effective DPS',loss:'Overkill loss (%)'}[metric()]);
+function editor(c,i,list,{fixed=false}={}){
+ const u=Combat.byId(c.id),res=Combat.resolve(c);
+ return `<section class="stack"><h2>${esc(u.name)}</h2>
+ ${fixed?'':`<label>Unit<select data-list="${list}" data-i="${i}" data-field="id">${unitOptions(c.id)}</select></label>`}
+ ${u.slots.map((slot,j)=>`<label>${esc(slot.label)}<select data-list="${list}" data-i="${i}" data-field="slot" data-slot="${j}">${options(slot.options.map((o,k)=>[k,o.name]),c.slots[j])}</select></label>`).join('')}
+ <label>Veterancy<select data-list="${list}" data-i="${i}" data-field="rank">${rankOptions(c.rank)}</select></label>
+ <p>${res.cost} R · ${res.power} P · ${res.pop??'—'} pop · ${res.hp} HP · ${res.armour} armour</p>
+ ${res.notes.length?`<small class="warn">${esc(res.notes.join(' · '))}</small>`:''}
+ ${['compare','gear'].includes(list)?`<button data-remove="${list}" data-i="${i}">Remove configuration</button>`:''}</section>`;
+}
+function rosterEditor(){
+ const i=state.roster.findIndex(c=>c.id===state.edit);
+ return `<details id="rosterDetails"><summary>Configure roster</summary>
+ <div class="controls"><label>Roster unit<select id="editUnit">${options(state.roster.map(c=>[c.id,Combat.byId(c.id).name]),state.edit)}</select></label></div>
+ ${i>=0?editor(state.roster[i],i,'roster',{fixed:true}):''}</details>`;
+}
+function labelConfig(c){
+ const u=Combat.byId(c.id), choices=u.slots.map((s,i)=>c.slots[i]?s.options[c.slots[i]].name:null).filter(Boolean);
+ return u.name+(choices.length?' · '+choices.join(' · '):'');
+}
+function ranking(list,id){
+ const rows=list.map(c=>({u:Combat.stats(c,state.att),r:calc(c,id),label:labelConfig(c)})).sort((a,b)=>{
+ const m=metric(),av=a.r[m],bv=b.r[m];if(!Number.isFinite(av))return Number.isFinite(bv)?1:0;if(!Number.isFinite(bv))return -1;return m==='dps'?bv-av:av-bv;
+ });
+ return `<div class="scroll"><table><thead><tr><th>Configuration</th><th>TTK (s)</th><th>Effective DPS</th><th>Loss %</th><th>DPS / 100 R</th><th>DPS / 10 P</th><th>DPS / pop</th></tr></thead><tbody>
+ ${rows.map(({u,r,label})=>`<tr><td>${esc(label)} ${u.rank?'· R'+u.rank:''}</td><td>${fmt(r.ttk)}</td><td>${fmt(r.dps)}</td><td>${fmt(r.loss)}</td><td>${u.cost?fmt(r.dps*100/u.cost):'—'}</td><td>${u.power?fmt(r.dps*10/u.power):'—'}</td><td>${u.pop?fmt(r.dps/u.pop):'—'}</td></tr>`).join('')}
+ </tbody></table></div>`;
+}
+function matrix(){
+ const ids=state.matrix,rows=state.roster.map(c=>({c,values:ids.map(id=>calc(c,id))}));
+ const m=metric(),j=Math.min(state.sort,Math.max(0,ids.length-1));
+ rows.sort((a,b)=>{if(!ids.length)return 0;let x=a.values[j][m],y=b.values[j][m];if(!Number.isFinite(x))return Number.isFinite(y)?1:0;if(!Number.isFinite(y))return -1;return m==='dps'?y-x:x-y;});
+ const maxima=ids.map((_,k)=>Math.max(0,...rows.map(r=>r.values[k][m]).filter(Number.isFinite)));
+ return `${rosterEditor()}<details id="matrixTargets"><summary>Choose matrix targets (${ids.length})</summary><div class="checks">
+ ${targets.map(t=>`<label><input type="checkbox" data-matrix="${esc(t.id)}" ${ids.includes(t.id)?'checked':''}> ${esc(t.name)}</label>`).join('')}</div></details>
+ <section><h2>Offensive effectiveness matrix</h2><p>${metricTitle()} · Select a column heading to sort. Darker cells indicate better results.</p>
+ <div class="scroll"><table><thead><tr><th>Unit</th>${ids.map((id,k)=>`<th><button data-sort="${k}">${esc(targetName(id))}${k===j?' ▾':''}</button></th>`).join('')}</tr></thead><tbody>
+ ${rows.map(({c,values})=>`<tr><td>${esc(labelConfig(c))}${c.rank?' · R'+c.rank:''}</td>${values.map((r,k)=>{
+ let v=r[m],max=maxima[k],strength=Number.isFinite(v)&&max?(m==='ttk'?(v?Math.min(1,Math.min(...rows.map(z=>z.values[k][m]).filter(Number.isFinite))/v):1):m==='loss'?1-v/max:v/max):0;
+ return `<td style="background:rgba(78,160,140,${Math.max(0,Math.min(.5,strength*.5))})">${fmt(v)}</td>`;
+ }).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+}
+function targetControl(){return `<label>Target<select id="selectedTarget">${targetOptions(state.target)}</select></label>`;}
+function compareView(gear){
+ let list=gear?state.gear:state.compare,key=gear?'gear':'compare';
+ return `${gear?`<section><label>Wargear family<select id="family">${unitOptions(state.family)}</select></label></section>`:''}
+ <div class="cards">${list.map((c,i)=>editor(c,i,key,{fixed:gear})).join('')}</div>
+ <button data-add="${key}">Add configuration</button>
+ <section><h2>${gear?'Wargear comparison':'Unit comparison'}</h2>${targetControl()}${ranking(list,state.target)}</section>`;
+}
+function database(){
+ return `<section><h2>Space Marines database</h2><p>${DATA.units.length} fieldable entries, including both Gladiator patterns. Expand a unit to inspect its default weapons and equipment options.</p></section>
+ ${DATA.units.map(u=>`<details class="dbEntry" id="db-${u.id}"><summary>${esc(u.name)} · ${u.hp} HP · ${u.armour} armour</summary>
+ <section><p>${u.cost} R · ${u.power} P · ${u.pop??'—'} pop · ${u.models} models · ${esc(u.type)} · ${esc(u.size)}</p>
+ <div class="scroll"><table><thead><tr><th>Default weapon</th><th>Qty</th><th>DPS each</th><th>AP</th><th>Range</th><th>Mode</th></tr></thead><tbody>
+ ${u.profiles.default.map(w=>`<tr><td>${esc(w.name)}</td><td>${w.n}</td><td>${fmt(w.dps)}</td><td>${w.ap}</td><td>${w.min?w.min+'–':''}${w.range}</td><td>${w.mode}</td></tr>`).join('')}</tbody></table></div>
+ ${u.slots.map(s=>`<h3>${esc(s.label)}</h3><p>${s.options.map(o=>esc(o.name)+(o.r||o.p?` (${o.r} R / ${o.p} P)`:'')).join(' · ')}</p>`).join('')}
+ <a href="${esc(u.source)}" target="_blank" rel="noopener">Source unit page</a></section></details>`).join('')}
+ <section><h2>Structures</h2><div class="scroll"><table><thead><tr><th>Structure</th><th>HP</th><th>Armour</th><th>R</th><th>P</th></tr></thead><tbody>
+ ${DATA.structures.map(s=>`<tr><td>${esc(s.name)}</td><td>${s.hp??'—'}</td><td>${s.armour??'—'}</td><td>${s.cost??'—'}</td><td>${s.power??'—'}</td></tr>`).join('')}</tbody></table></div>
+ <h3>Upgrades</h3>${DATA.structureUpgrades.map(s=>`<p>${esc(s.name)} · ${esc(s.parent)} · ${s.r} R / ${s.p} P</p>`).join('')}</section>
+ <section><h2>Stratagems</h2>${DATA.stratagems.map(s=>`<p><strong>${esc(s.name)}</strong> · ${s.cp} CP · ${s.cooldown} s cooldown<br>${esc(s.effect)}</p>`).join('')}</section>
+ <section><h2>Research reference</h2>${DATA.research.map(r=>`<p><strong>${esc(r.name)}</strong> · ${esc(r.effect)} ${r.value} · ${r.ids==='all'?'All units':esc(r.ids.map(id=>Combat.byId(id)?.name||id).join(', ')||'Utility')}</p>`).join('')}</section>`;
+}
+function render(){
+ const open=new Set([...document.querySelectorAll('#view details[open]')].map(e=>e.id).filter(Boolean));
+ $('tabs').innerHTML=names.map(n=>`<button data-tab="${n}" class="${n===state.tab?'active':''}" aria-pressed="${n===state.tab}">${n}</button>`).join('');
+ $('distanceLabel').textContent=$('distance').value;
+ let html;
+ if(state.tab==='Matrix')html=matrix();
+ else if(state.tab==='Target ranking')html=`${rosterEditor()}<section><h2>Target ranking</h2>${targetControl()}${ranking(state.roster,state.target)}</section>`;
+ else if(state.tab==='Unit comparison')html=compareView(false);
+ else if(state.tab==='Wargear')html=compareView(true);
+ else html=database();
+ $('view').innerHTML=html;
+ for(const e of document.querySelectorAll('#view details'))if(open.has(e.id))e.open=true;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tab)state.tab=b.dataset.tab;
+ else if(b.dataset.sort!==undefined)state.sort=+b.dataset.sort;
+ else if(b.dataset.add){const k=b.dataset.add;state[k].push(Combat.config(k==='gear'?state.family:80));}
+ else if(b.dataset.remove){const k=b.dataset.remove;if(state[k].length>1)state[k].splice(+b.dataset.i,1);}
+ else return;
+ render();
+});
+document.addEventListener('change',e=>{
+ const el=e.target,d=el.dataset;
+ if(d.tech){const a=state[d.tech];state[d.tech]=el.checked?[...new Set([...a,el.value])]:a.filter(x=>x!==el.value);}
+ else if(d.matrix){state.matrix=el.checked?[...state.matrix,d.matrix]:state.matrix.filter(x=>x!==d.matrix);state.sort=0;}
+ else if(d.list){const c=state[d.list][+d.i];if(d.field==='id')state[d.list][+d.i]=Combat.config(el.value);
+ else if(d.field==='slot')c.slots[+d.slot]=+el.value;else if(d.field==='rank')c.rank=+el.value;}
+ else if(el.id==='editUnit')state.edit=el.value;
+ else if(el.id==='selectedTarget')state.target=el.value;
+ else if(el.id==='family'){state.family=el.value;state.gear=[Combat.config(state.family),Combat.config(state.family)];}
+ else if(el.id==='engagement'){$('distance').value=el.value==='melee'?5:30;}
+ else if(!['mode','distance','metric','trials','area','spill','concealed','targetRank'].includes(el.id))return;
+ cache.clear();render();
+});
+$('distance').addEventListener('input',()=>{$('distanceLabel').textContent=$('distance').value;});
+render();
+
+</script></body></html>
